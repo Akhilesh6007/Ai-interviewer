@@ -1,285 +1,85 @@
 import json
 import os
-import google.generativeai as genai
 
+from groq import Groq
+from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy.orm import Session
 
-from app.models.question_model import Question
-from app.models.answer_model import Answer
-from app.models.proctor_event_model import ProctorEvent
-from app.models.code_submission_model import CodeSubmission
+from app.models.performance_coach_model import PerformanceCoachCache
 from app.services.report_service import generate_report
 
 
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
+class _RoadmapDay(BaseModel):
+    day: int = Field(ge=1, le=7)
+    focus: str
+    action: str
 
-if GEMINI_API_KEY:
-    genai.configure(api_key=GEMINI_API_KEY)
+
+class _CoachPayload(BaseModel):
+    overall_performance_summary: str
+    technical_strengths: list[str]
+    technical_weaknesses: list[str]
+    skill_gaps: list[str]
+    recommended_topics: list[str]
+    practical_exercises: list[str]
+    preparation_roadmap: list[_RoadmapDay]
+    next_assessment_recommendation: str
 
 
-def _fallback_hiring_analysis(report_data, answers, proctor_events, coding_submissions):
-    average_score = report_data.get("average_score", 0)
-    final_score = report_data.get("final_score", 0)
-    high_events = report_data.get("high_severity_events", 0)
-    total_answers = report_data.get("total_answers", 0)
-
-    if final_score >= 80 and high_events == 0:
-        recommendation = "Proceed to Next Round"
-        confidence = 85
-        integrity_risk = "Low"
-    elif final_score >= 60 and high_events <= 2:
-        recommendation = "Needs Recruiter Review"
-        confidence = 65
-        integrity_risk = "Medium"
-    else:
-        recommendation = "Not Recommended Currently"
-        confidence = 40
-        integrity_risk = "High"
-
-    if total_answers == 0:
-        technical_fit = "Insufficient interview answer data available."
-        communication_fit = (
-            "Cannot evaluate communication properly because no answers were submitted."
-        )
-    elif average_score >= 8:
-        technical_fit = "Strong technical fit for the selected role."
-        communication_fit = "Good answer quality with structured explanations."
-    elif average_score >= 5:
-        technical_fit = (
-            "Moderate technical fit. Candidate needs more depth in core concepts."
-        )
-        communication_fit = "Average communication. Answers need more clarity and examples."
-    else:
-        technical_fit = "Weak technical fit based on current interview performance."
-        communication_fit = "Answers need better structure, clarity, and confidence."
-
-    if len(coding_submissions) > 0:
-        avg_code_score = sum(s.score or 0 for s in coding_submissions) / len(
-            coding_submissions
-        )
-
-        if avg_code_score >= 80:
-            leetcode_readiness = (
-                "Good coding readiness. Candidate shows strong problem-solving ability."
-            )
-        elif avg_code_score >= 60:
-            leetcode_readiness = (
-                "Moderate coding readiness. More medium-level practice is recommended."
-            )
-        else:
-            leetcode_readiness = (
-                "Coding readiness is low. Candidate should practice DSA fundamentals."
-            )
-    else:
-        leetcode_readiness = "No coding submissions available for this session/user."
-
+def _fallback(report: dict) -> dict:
+    topics = report["topic_performance"]
+    scored = [item for item in topics if item["topic_score"] is not None]
+    strengths = [item["topic"] for item in scored if item["topic_score"] >= 70]
+    weaknesses = [item["topic"] for item in scored if item["topic_score"] < 70]
+    unavailable = not scored
+    summary = (
+        "Objective coaching is limited because this assessment does not contain enough evaluated topic data."
+        if unavailable else
+        f"You completed {report['completion_percentage']}% of the assessment with {report['accuracy']}% accuracy across evaluated answers."
+    )
+    focus = weaknesses or ["core concepts for the selected role"]
+    roadmap = [{"day": day, "focus": focus[(day - 1) % len(focus)], "action": "Review the concept, write a short explanation, and solve two practice questions."} for day in range(1, 8)]
     return {
-        "overall_recommendation": recommendation,
-        "hiring_confidence": confidence,
-        "technical_fit": technical_fit,
-        "communication_fit": communication_fit,
-        "integrity_risk": integrity_risk,
-        "leetcode_readiness": leetcode_readiness,
-        "strengths": [
-            "Completed the AI proctored interview flow.",
-            "Interview performance was evaluated using AI scoring.",
-            "Candidate activity was monitored using proctoring signals.",
-        ],
-        "weaknesses": [
-            "Needs deeper explanation in technical answers.",
-            "Should improve consistency in coding and interview preparation.",
-            "Should avoid suspicious proctoring events during assessment.",
-        ],
-        "recruiter_notes": (
-            "This recommendation is generated using AI answer evaluation, "
-            "proctoring activity, final score, and coding submission signals."
-        ),
-        "improvement_roadmap": [
-            "Day 1-2: Revise core role-based technical concepts.",
-            "Day 3-4: Practice medium-level DSA problems.",
-            "Day 5: Give one mock interview with structured answers.",
-            "Day 6: Review weak topics and improve explanations.",
-            "Day 7: Attempt a timed coding contest and final mock interview.",
-        ],
-        "skill_gap_analysis": [
-            {
-                "skill": "Technical Knowledge",
-                "level": "Moderate" if average_score >= 5 else "Needs Improvement",
-                "reason": "Based on AI interview answer score.",
-            },
-            {
-                "skill": "Communication",
-                "level": "Moderate" if total_answers > 0 else "Insufficient Data",
-                "reason": "Based on clarity and availability of submitted answers.",
-            },
-            {
-                "skill": "Interview Integrity",
-                "level": "High Risk" if high_events >= 3 else "Low Risk",
-                "reason": "Based on high severity proctoring events.",
-            },
-            {
-                "skill": "Coding Readiness",
-                "level": "Available"
-                if len(coding_submissions) > 0
-                else "Insufficient Data",
-                "reason": "Based on recent coding submissions and scores.",
-            },
-        ],
+        "overall_performance_summary": summary,
+        "technical_strengths": strengths,
+        "technical_weaknesses": weaknesses,
+        "skill_gaps": weaknesses,
+        "recommended_topics": focus,
+        "practical_exercises": [f"Complete a focused practice set on {topic}." for topic in focus],
+        "preparation_roadmap": roadmap,
+        "next_assessment_recommendation": "Retake a comparable role and difficulty assessment after completing the roadmap.",
     }
+
+
+def _compat(payload: dict, report: dict, source: str) -> dict:
+    risk = report["integrity_status"]
+    roadmap = payload["preparation_roadmap"]
+    gaps = payload["skill_gaps"]
+    return {**payload, "source": source, "overall_recommendation": "Learning recommendation only — no hiring prediction", "hiring_confidence": 0, "technical_fit": payload["overall_performance_summary"], "communication_fit": "Not evaluated by the objective MCQ assessment.", "integrity_risk": risk, "leetcode_readiness": "Not evaluated in this assessment report.", "strengths": payload["technical_strengths"], "weaknesses": payload["technical_weaknesses"], "recruiter_notes": "Technical coaching and proctoring signals require independent human review.", "improvement_roadmap": [f"Day {item['day']}: {item['focus']} — {item['action']}" for item in roadmap], "skill_gap_analysis": [{"skill": gap, "level": "Needs practice", "reason": "Derived from evaluated topic performance."} for gap in gaps]}
 
 
 def generate_ai_hiring_analysis(db: Session, session_id: int, user_id: int):
-    report_data = generate_report(db=db, session_id=session_id)
-
-    answers = db.query(Answer).filter(
-        Answer.session_id == session_id
-    ).all()
-
-    proctor_events = db.query(ProctorEvent).filter(
-        ProctorEvent.session_id == session_id
-    ).all()
-
-    coding_submissions = db.query(CodeSubmission).filter(
-        CodeSubmission.user_id == user_id
-    ).order_by(CodeSubmission.submitted_at.desc()).limit(5).all()
-
-    answer_summary = []
-
-    for answer in answers:
-        question = db.query(Question).filter(
-            Question.id == answer.question_id
-        ).first()
-
-        answer_summary.append(
-            {
-                "question": question.question_text if question else "Unknown question",
-                "answer": answer.answer_text,
-                "score": answer.ai_score,
-                "feedback": answer.ai_feedback,
-            }
-        )
-
-    proctor_summary = [
-        {
-            "event_type": event.event_type,
-            "severity": event.severity,
-            "message": event.message,
-        }
-        for event in proctor_events
-    ]
-
-    coding_summary = [
-        {
-            "question_title": item.question_title,
-            "difficulty": item.difficulty,
-            "topic": item.topic,
-            "language": item.language,
-            "status": item.status,
-            "score": item.score,
-        }
-        for item in coding_submissions
-    ]
-
-    if not GEMINI_API_KEY:
-        return _fallback_hiring_analysis(
-            report_data,
-            answers,
-            proctor_events,
-            coding_submissions,
-        )
-
-    try:
-        required_json_format = """
-{
-  "overall_recommendation": "Proceed to Next Round / Needs Recruiter Review / Not Recommended Currently",
-  "hiring_confidence": 0,
-  "technical_fit": "short paragraph",
-  "communication_fit": "short paragraph",
-  "integrity_risk": "Low / Medium / High with short explanation",
-  "leetcode_readiness": "short paragraph",
-  "strengths": ["point 1", "point 2", "point 3"],
-  "weaknesses": ["point 1", "point 2", "point 3"],
-  "recruiter_notes": "short recruiter-facing note",
-  "improvement_roadmap": ["Day 1...", "Day 2...", "Day 3..."],
-  "skill_gap_analysis": [
-    {
-      "skill": "skill name",
-      "level": "Strong / Moderate / Needs Improvement / High Risk",
-      "reason": "short reason"
-    }
-  ]
-}
-"""
-
-        prompt = f"""
-You are an AI Recruiter Copilot.
-
-Analyze this candidate's interview, proctoring, and coding performance.
-Return ONLY valid JSON. Do not include markdown.
-
-Required JSON format:
-{required_json_format}
-
-Interview Report:
-{json.dumps(report_data, indent=2, default=str)}
-
-Answers:
-{json.dumps(answer_summary, indent=2, default=str)}
-
-Proctor Events:
-{json.dumps(proctor_summary, indent=2, default=str)}
-
-Recent Coding Submissions:
-{json.dumps(coding_summary, indent=2, default=str)}
-"""
-
-        model = genai.GenerativeModel("gemini-2.0-flash")
-        response = model.generate_content(prompt)
-
-        text = response.text.strip()
-
-        if text.startswith("```json"):
-            text = text.replace("```json", "").replace("```", "").strip()
-        elif text.startswith("```"):
-            text = text.replace("```", "").strip()
-
-        data = json.loads(text)
-
-        return {
-            "overall_recommendation": data.get(
-                "overall_recommendation",
-                "Needs Recruiter Review",
-            ),
-            "hiring_confidence": int(data.get("hiring_confidence", 60)),
-            "technical_fit": data.get(
-                "technical_fit",
-                "Technical fit needs recruiter review.",
-            ),
-            "communication_fit": data.get(
-                "communication_fit",
-                "Communication fit needs recruiter review.",
-            ),
-            "integrity_risk": data.get("integrity_risk", "Medium"),
-            "leetcode_readiness": data.get(
-                "leetcode_readiness",
-                "Coding readiness needs review.",
-            ),
-            "strengths": data.get("strengths", []),
-            "weaknesses": data.get("weaknesses", []),
-            "recruiter_notes": data.get(
-                "recruiter_notes",
-                "Recruiter should review the candidate manually.",
-            ),
-            "improvement_roadmap": data.get("improvement_roadmap", []),
-            "skill_gap_analysis": data.get("skill_gap_analysis", []),
-        }
-
-    except Exception as e:
-        print("AI Hiring Analysis Error:", str(e))
-
-        return _fallback_hiring_analysis(
-            report_data,
-            answers,
-            proctor_events,
-            coding_submissions,
-        )
+    cached = db.query(PerformanceCoachCache).filter(PerformanceCoachCache.session_id == session_id).first()
+    if cached:
+        return json.loads(cached.payload_json)
+    report = generate_report(db, session_id, include_answer_key=False)
+    fallback = _fallback(report)
+    source = "rule_based"
+    payload = fallback
+    api_key = os.getenv("GROQ_API_KEY")
+    if api_key:
+        safe_input = {key: report[key] for key in ("role", "difficulty", "completion_percentage", "accuracy", "assessment_score", "evaluation_status", "topic_performance")}
+        try:
+            response = Groq(api_key=api_key).chat.completions.create(
+                model=os.getenv("GROQ_MODEL", "openai/gpt-oss-20b"),
+                messages=[{"role": "system", "content": "Create evidence-based technical learning coaching. Do not predict hiring. Return only JSON."}, {"role": "user", "content": json.dumps({"assessment": safe_input, "required_fields": list(_CoachPayload.model_fields)})}],
+                response_format={"type": "json_object"}, temperature=0.3, max_completion_tokens=1800, timeout=30.0,
+            )
+            payload = _CoachPayload.model_validate_json(response.choices[0].message.content or "{}").model_dump()
+            source = "groq"
+        except (ValidationError, json.JSONDecodeError, Exception):
+            payload = fallback
+    result = _compat(payload, report, source)
+    db.add(PerformanceCoachCache(session_id=session_id, payload_json=json.dumps(result), source=source))
+    db.commit()
+    return result

@@ -1,155 +1,149 @@
+import json
 import os
 import random
-import time
+from typing import Iterable
+
 from groq import Groq
+from pydantic import ValidationError
+
+from app.schemas.question_schema import GeneratedMCQ
 
 
-def fallback_question(role: str, difficulty: str):
-    text_questions = [
-        f"What are the most important technical skills required for a {role}?",
-        f"Explain one project where you used {role}-related skills.",
-        f"How would you debug a production issue as a {role}?",
-        f"What tools or frameworks are important for a {role}, and why?",
-        f"Describe a challenging problem you solved while preparing for the {role} role.",
-    ]
+FALLBACK_BANK = [
+    {
+        "question_text": "What is the main purpose of a unit test in a software project?",
+        "options": ["Verify one unit of behavior", "Replace source control", "Measure network bandwidth", "Deploy the application"],
+        "correct_option_index": 0,
+        "correct_answer_explanation": "A unit test verifies a small, isolated unit of behavior and helps detect regressions.",
+        "topic": "Software Testing",
+    },
+    {
+        "question_text": "Which HTTP method is conventionally used to retrieve a resource without changing it?",
+        "options": ["POST", "DELETE", "GET", "PATCH"],
+        "correct_option_index": 2,
+        "correct_answer_explanation": "GET retrieves a representation of a resource and is defined as a safe HTTP method.",
+        "topic": "Web Fundamentals",
+    },
+    {
+        "question_text": "What is the primary advantage of using a database transaction?",
+        "options": ["It guarantees related changes are atomic", "It removes all indexes", "It encrypts every column", "It eliminates schema design"],
+        "correct_option_index": 0,
+        "correct_answer_explanation": "Transactions make related operations atomic, so they commit together or roll back together.",
+        "topic": "Databases",
+    },
+    {
+        "question_text": "Why is input validation required at an API boundary?",
+        "options": ["To reject malformed or unsafe data", "To increase monitor resolution", "To replace authentication", "To prevent all server logs"],
+        "correct_option_index": 0,
+        "correct_answer_explanation": "Boundary validation rejects malformed or unsafe input before it reaches business logic or storage.",
+        "topic": "API Security",
+    },
+    {
+        "question_text": "Which data structure provides average constant-time lookup by key?",
+        "options": ["Linked list", "Hash table", "Stack", "Binary file"],
+        "correct_option_index": 1,
+        "correct_answer_explanation": "A well-sized hash table provides O(1) average lookup by key.",
+        "topic": "Data Structures",
+    },
+    {
+        "question_text": "What does dependency injection primarily improve in an application?",
+        "options": ["Component decoupling and testability", "Screen brightness", "Database row count", "Network cable speed"],
+        "correct_option_index": 0,
+        "correct_answer_explanation": "Dependency injection separates object construction from usage, improving decoupling and testability.",
+        "topic": "Software Design",
+    },
+    {
+        "question_text": "Which database index is most directly useful for equality lookups on a frequently queried column?",
+        "options": ["An index on that column", "An index on an unrelated column", "No index under any workload", "A CSS source map"],
+        "correct_option_index": 0,
+        "correct_answer_explanation": "An index containing the queried column can reduce the rows scanned for equality lookups.",
+        "topic": "Databases",
+    },
+    {
+        "question_text": "What is the purpose of returning an HTTP 401 response?",
+        "options": ["The request lacks valid authentication", "The resource was created", "The server is a proxy", "The response is permanently cached"],
+        "correct_option_index": 0,
+        "correct_answer_explanation": "HTTP 401 indicates that valid authentication credentials are missing or invalid.",
+        "topic": "API Security",
+    },
+    {
+        "question_text": "Why should a server validate authorization after authentication?",
+        "options": ["To confirm the user may perform the requested action", "To format HTML", "To allocate more disk space", "To compile JavaScript"],
+        "correct_option_index": 0,
+        "correct_answer_explanation": "Authentication establishes identity; authorization verifies that identity has permission for the action.",
+        "topic": "Application Security",
+    },
+    {
+        "question_text": "What is the main benefit of an idempotent request operation?",
+        "options": ["Retries do not create additional side effects", "Every retry creates a new record", "It disables validation", "It guarantees zero latency"],
+        "correct_option_index": 0,
+        "correct_answer_explanation": "An idempotent operation can be retried without changing the result beyond the first successful application.",
+        "topic": "Distributed Systems",
+    },
+]
 
-    mcq_questions = [
-        {
-            "question_text": f"Which skill is most important for a {role}?",
-            "options": ["Communication only", "Problem solving", "Guessing answers", "Ignoring debugging"],
-        },
-        {
-            "question_text": f"What is the best way to improve as a {role}?",
-            "options": ["Practice projects", "Avoid coding", "Skip documentation", "Only memorize theory"],
-        },
-        {
-            "question_text": f"Which approach is best when facing a technical issue as a {role}?",
-            "options": ["Debug step by step", "Ignore the issue", "Restart randomly", "Copy without understanding"],
-        },
-    ]
 
-    if random.random() < 0.4:
-        q = random.choice(mcq_questions)
-        return {
-            "question_text": q["question_text"],
-            "topic": role,
+def _normalise(text: str) -> str:
+    return " ".join(text.casefold().split())
+
+
+def fallback_question(role: str, difficulty: str, excluded_texts: Iterable[str] = ()) -> dict:
+    excluded = {_normalise(item) for item in excluded_texts}
+    candidates = [item for item in FALLBACK_BANK if _normalise(item["question_text"]) not in excluded]
+    item = random.choice(candidates or FALLBACK_BANK)
+    return GeneratedMCQ(
+        **item,
+        difficulty=difficulty,
+        question_type="mcq",
+        generation_source="fallback",
+    ).model_dump()
+
+
+def generate_ai_question(role: str, difficulty: str, excluded_texts: Iterable[str] = ()) -> dict:
+    api_key = os.getenv("GROQ_API_KEY")
+    if not api_key:
+        return fallback_question(role, difficulty, excluded_texts)
+
+    excluded = list(excluded_texts)[-20:]
+    prompt = {
+        "role": role,
+        "difficulty": difficulty,
+        "task": "Generate one professional, role-specific, single-correct-answer technical MCQ.",
+        "requirements": [
+            "Return exactly four unique plausible options.",
+            "correct_option_index must be an integer from 0 to 3.",
+            "Give a concise factual explanation.",
+            "Do not repeat any excluded question.",
+        ],
+        "excluded_questions": excluded,
+        "json_schema": {
+            "question_text": "string",
+            "options": ["string", "string", "string", "string"],
+            "correct_option_index": 0,
+            "correct_answer_explanation": "string",
+            "topic": "string",
             "difficulty": difficulty,
             "question_type": "mcq",
-            "options": q["options"],
-            "source": "fallback",
-        }
-
-    return {
-        "question_text": random.choice(text_questions),
-        "topic": role,
-        "difficulty": difficulty,
-        "question_type": "text",
-        "options": None,
-        "source": "fallback",
+            "generation_source": "groq",
+        },
     }
-
-
-def generate_ai_question(role: str, difficulty: str):
     try:
-        api_key = os.getenv("GROQ_API_KEY")
-
-        if not api_key:
-            print("GROQ_API_KEY missing. Using fallback question.")
-            return fallback_question(role, difficulty)
-
-        client = Groq(api_key=api_key)
-
-        question_type = random.choice(["text", "text", "mcq"])
-
-        if question_type == "mcq":
-            prompt = f"""
-Generate ONE professional MCQ interview question.
-
-Role: {role}
-Difficulty: {difficulty}
-Unique seed: {time.time()}
-
-Return strictly in this format:
-
-Question: <question>
-A) <option>
-B) <option>
-C) <option>
-D) <option>
-
-Rules:
-- Make it role-specific.
-- Do not include answer.
-- Do not include explanation.
-"""
-        else:
-            prompt = f"""
-Generate ONE fresh professional interview question.
-
-Role: {role}
-Difficulty: {difficulty}
-Unique seed: {time.time()}
-
-Rules:
-- Ask only one question.
-- Make it practical and role-specific.
-- Avoid generic self-introduction questions.
-- Do not include numbering.
-- Do not include explanation.
-- Return only the question text.
-"""
-
-        response = client.chat.completions.create(
-            model="llama-3.1-8b-instant",
+        response = Groq(api_key=api_key).chat.completions.create(
+            model=os.getenv("GROQ_MODEL", "openai/gpt-oss-20b"),
             messages=[
-                {
-                    "role": "system",
-                    "content": "You generate professional technical interview questions.",
-                },
-                {
-                    "role": "user",
-                    "content": prompt,
-                },
+                {"role": "system", "content": "You are a precise technical assessment author. Return only valid JSON."},
+                {"role": "user", "content": json.dumps(prompt)},
             ],
-            temperature=0.9,
-            max_tokens=180,
+            response_format={"type": "json_object"},
+            temperature=0.5,
+            max_completion_tokens=1200,
+            timeout=30.0,
         )
-
-        content = response.choices[0].message.content.strip()
-
-        if not content:
-            return fallback_question(role, difficulty)
-
-        if question_type == "mcq":
-            lines = [line.strip() for line in content.splitlines() if line.strip()]
-            question_text = lines[0].replace("Question:", "").strip()
-
-            options = []
-            for line in lines[1:]:
-                if line.startswith(("A)", "B)", "C)", "D)")):
-                    options.append(line[2:].strip())
-
-            if len(options) < 4:
-                return fallback_question(role, difficulty)
-
-            return {
-                "question_text": question_text,
-                "topic": role,
-                "difficulty": difficulty,
-                "question_type": "mcq",
-                "options": options[:4],
-                "source": "groq",
-            }
-
-        return {
-            "question_text": content,
-            "topic": role,
-            "difficulty": difficulty,
-            "question_type": "text",
-            "options": None,
-            "source": "groq",
-        }
-
-    except Exception as e:
-        print("GROQ QUESTION GENERATION ERROR:", str(e))
-        return fallback_question(role, difficulty)
+        data = json.loads(response.choices[0].message.content or "{}")
+        data["generation_source"] = "groq"
+        validated = GeneratedMCQ.model_validate(data)
+        if _normalise(validated.question_text) in {_normalise(item) for item in excluded}:
+            raise ValueError("Generated question is a duplicate")
+        return validated.model_dump()
+    except (json.JSONDecodeError, ValidationError, ValueError, Exception):
+        return fallback_question(role, difficulty, excluded_texts)

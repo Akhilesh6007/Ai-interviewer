@@ -99,7 +99,7 @@ function Interview() {
     <div className="interview-shell">
       <div className="interview-topbar">
         <div className="interview-brand">
-          <h2>AI Proctored Interview</h2>
+          <h2>Intervexa Interview Practice</h2>
           <span>HackerRank-style secure interview environment</span>
         </div>
 
@@ -165,7 +165,7 @@ function Interview() {
               {question && (
                 <>
                   <div className="question-box">
-                    <h3>AI Interviewer Question</h3>
+                    <h3>Intervexa Question</h3>
                     <p>{question.question_text}</p>
                   </div>
 

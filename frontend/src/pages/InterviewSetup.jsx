@@ -83,7 +83,7 @@ function InterviewSetup() {
 
       <div className="setup-container">
         <div className="setup-hero">
-          <h1>Start AI Proctored Interview</h1>
+          <h1>Start an Intervexa Assessment</h1>
 
           {driveCode && (
             <div

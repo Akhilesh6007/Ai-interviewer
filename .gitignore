@@ -1,13 +1,37 @@
-Backend/.env
-frontend/.env
+# Environment variables
 .env
-node_modules/
-frontend/node_modules/
-.env
-.env.production
-Backend/.env
-frontend/.env
-node_modules/
-frontend/node_modules/
+.env.*
+!.env.example
+
+# Python
+venv/
+.venv/
 __pycache__/
 *.pyc
+.pytest_cache/
+
+# Database files
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+
+# Database backups
+backups/
+
+# Node.js
+node_modules/
+dist/
+build/
+
+# IDE and deployment
+.vscode/
+.vercel/
+
+# Logs
+*.log
+
+# Operating system
+.DS_Store
+Thumbs.db

@@ -1,0 +1,19 @@
+sequenceDiagram
+  actor User
+  participant UI as React + ClerkProvider
+  participant Clerk
+  participant API as FastAPI
+  participant JWKS as Clerk JWKS
+  participant DB as users table
+  User->>UI: Sign in/sign up
+  UI->>Clerk: Hosted identity flow
+  Clerk-->>UI: Session and JWT
+  UI->>API: Axios request, Authorization: Bearer JWT
+  API->>JWKS: Fetch key matching kid
+  JWKS-->>API: RSA public key
+  API->>API: Decode RS256 (aud and iat currently disabled)
+  API->>DB: Find/create user by clerk_user_id
+  DB-->>API: Local user and role
+  API-->>UI: Protected response
+  Note over UI,API: Frontend route guards are UX only; backend must enforce authorization
+  Note over API: Legacy /auth HS256 flow also exists but is not used by the React UI

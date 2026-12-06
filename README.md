@@ -1,4 +1,8 @@
-# AI Proctored Interview & Coding Assessment Platform
+# Intervexa
+
+### Prepare. Assess. Improve.
+
+Intervexa is an AI-powered interview preparation, technical assessment, intelligent proctoring and recruitment analytics platform.
 
 A full-stack AI-powered interview and recruitment assessment platform designed for students, companies, and recruiters.
 

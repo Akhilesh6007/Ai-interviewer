@@ -1,11 +1,11 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import Optional
 
 
 class InterviewCreate(BaseModel):
     role: str
     difficulty: str
-    number_of_questions: int
+    number_of_questions: int = Field(ge=1, le=10)
     drive_code: Optional[str] = None
 
 

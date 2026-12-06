@@ -1,0 +1,9 @@
+flowchart LR
+  DEV[Developer workstation] -->|npm run dev| VITE[Vite dev server :5173]
+  DEV -->|uvicorn app.main:app| FAST[FastAPI :8000]
+  FAST --> DB[(Backend/ai_interview.db)]
+  VITE --> FAST
+  VERCEL[Vercel verified frontend configuration] --> SPA[Static React SPA + index rewrite]
+  SPA -->|VITE_API_BASE_URL required for remote API| APIQ[Backend host not configured in repository]
+  FAST --> EXT[Clerk / Groq / Gemini / LeetCode]
+  note[Backend docker-compose.yml is empty; no verified CI/CD or production backend deployment] --> APIQ

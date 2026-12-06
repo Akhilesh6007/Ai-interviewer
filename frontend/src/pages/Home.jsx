@@ -1,264 +1,36 @@
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Navbar from "../components/Navbar";
+import branding from "../config/branding";
+import "./Home.css";
 
-function Home() {
-  const navigate = useNavigate();
-
-  return (
-    <div className="home-pro-page">
-      <Navbar />
-
-      <section className="home-hero-pro">
-        <div className="home-hero-content">
-          <div className="hero-chip">
-            AI Proctored Interview + Coding Assessment Platform
-          </div>
-
-          <h1>
-            AI-powered hiring and interview preparation platform for modern
-            recruitment.
-          </h1>
-
-          <p>
-            Practice interviews, detect suspicious activity, run company hiring
-            drives, evaluate coding readiness, and rank candidates using AI.
-          </p>
-
-          <div className="hero-actions">
-            <button onClick={() => navigate("/login")} className="hero-primary">
-              Get Started
-            </button>
-
-            <button onClick={() => navigate("/login")} className="hero-secondary">
-              Explore Platform
-            </button>
-          </div>
-
-          <div className="hero-trust-row">
-            <span>✓ AI Interview Evaluation</span>
-            <span>✓ Proctoring Signals</span>
-            <span>✓ Recruiter Ranking</span>
-          </div>
-        </div>
-
-        <div className="home-hero-visual">
-          <div className="report-card-pro">
-            <div className="report-top">
-              <div>
-                <h3>AI Interview Report</h3>
-                <p>Candidate performance summary</p>
-              </div>
-              <span>Live</span>
-            </div>
-
-            <div className="score-ring-pro">
-              <div>
-                <b>82%</b>
-                <span>Selection</span>
-              </div>
-            </div>
-
-            <div className="report-metrics">
-              <div>
-                <span>AI Answer Score</span>
-                <b>8.5/10</b>
-              </div>
-              <div>
-                <span>Proctor Status</span>
-                <b className="green-text">Clean</b>
-              </div>
-              <div>
-                <span>Coding Rank</span>
-                <b>#3</b>
-              </div>
-            </div>
-          </div>
-
-          <div className="floating-card floating-one">
-            <b>AI Decision</b>
-            <span>Shortlisted</span>
-          </div>
-
-          <div className="floating-card floating-two">
-            <b>Drive Attempts</b>
-            <span>125+</span>
-          </div>
-        </div>
-      </section>
-
-      <section className="platform-section">
-        <div className="section-heading">
-          <span>Platform Modules</span>
-          <h2>Built for students, companies, and recruiters</h2>
-          <p>
-            A complete assessment ecosystem with interview practice, mass hiring
-            drives, candidate tracking, and AI decision support.
-          </p>
-        </div>
-
-        <div className="role-showcase-grid">
-          <div className="role-showcase-card">
-            <div className="role-showcase-icon">🎓</div>
-            <h3>Student Workspace</h3>
-            <p>
-              Practice AI interviews, attempt coding challenges, and analyze
-              preparation reports.
-            </p>
-            <ul>
-              <li>AI mock interview</li>
-              <li>Personal score report</li>
-              <li>LeetCode-style practice</li>
-            </ul>
-          </div>
-
-          <div className="role-showcase-card highlighted">
-            <div className="role-showcase-icon">🏢</div>
-            <h3>Company Hiring Drives</h3>
-            <p>
-              Create assessment drives, generate invite links, and process
-              candidates at scale.
-            </p>
-            <ul>
-              <li>Mass recruitment drives</li>
-              <li>Shareable assessment links</li>
-              <li>Candidate attempt tracking</li>
-            </ul>
-          </div>
-
-          <div className="role-showcase-card">
-            <div className="role-showcase-icon">🧑‍💼</div>
-            <h3>Recruiter Dashboard</h3>
-            <p>
-              Compare candidates using interview score, coding score, and
-              integrity signals.
-            </p>
-            <ul>
-              <li>AI candidate ranking</li>
-              <li>Shortlist decisions</li>
-              <li>Detailed reports</li>
-            </ul>
-          </div>
-        </div>
-      </section>
-
-      <section className="stats-section-pro">
-        <div>
-          <h2>Why this project stands out</h2>
-          <p>
-            Unlike a basic interview app, this platform simulates a real hiring
-            workflow with authentication, role-based access, AI evaluation, and
-            proctored assessment analytics.
-          </p>
-        </div>
-
-        <div className="stats-grid-pro">
-          <div>
-            <b>3</b>
-            <span>User Roles</span>
-          </div>
-          <div>
-            <b>AI</b>
-            <span>Evaluation</span>
-          </div>
-          <div>
-            <b>360°</b>
-            <span>Candidate View</span>
-          </div>
-          <div>
-            <b>Live</b>
-            <span>Proctoring</span>
-          </div>
-        </div>
-      </section>
-
-      <section className="features-pro-section">
-        <div className="section-heading">
-          <span>Core Features</span>
-          <h2>Everything needed for placement and hiring assessments</h2>
-        </div>
-
-        <div className="features-pro-grid">
-          <div className="feature-pro-card">
-            <span>🤖</span>
-            <h3>AI Mock Interview</h3>
-            <p>
-              Generate role-based questions and evaluate answers using AI
-              scoring and feedback.
-            </p>
-          </div>
-
-          <div className="feature-pro-card">
-            <span>🎥</span>
-            <h3>Live Proctoring</h3>
-            <p>
-              Track tab switch, fullscreen exit, and suspicious assessment
-              activity.
-            </p>
-          </div>
-
-          <div className="feature-pro-card">
-            <span>💻</span>
-            <h3>Coding Assessment</h3>
-            <p>
-              Practice LeetCode-style coding questions and track submission
-              performance.
-            </p>
-          </div>
-
-          <div className="feature-pro-card">
-            <span>📊</span>
-            <h3>Smart Reports</h3>
-            <p>
-              Generate final score, selection probability, integrity risk, and
-              improvement roadmap.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <section className="workflow-section-pro">
-        <div className="section-heading">
-          <span>Workflow</span>
-          <h2>How the platform works</h2>
-        </div>
-
-        <div className="workflow-grid-pro">
-          <div>
-            <b>01</b>
-            <h3>Choose Role</h3>
-            <p>Login as Student, Company, or Recruiter.</p>
-          </div>
-
-          <div>
-            <b>02</b>
-            <h3>Start Assessment</h3>
-            <p>Begin AI interview or company drive-based assessment.</p>
-          </div>
-
-          <div>
-            <b>03</b>
-            <h3>Evaluate Performance</h3>
-            <p>AI evaluates answers, coding performance, and proctoring logs.</p>
-          </div>
-
-          <div>
-            <b>04</b>
-            <h3>Review Decision</h3>
-            <p>Recruiters view ranking, shortlist status, and detailed reports.</p>
-          </div>
-        </div>
-      </section>
-
-      <section className="home-final-cta">
-        <h2>Ready to transform interview preparation and hiring?</h2>
-        <p>
-          Start practicing, create hiring drives, or review candidates with
-          AI-powered assessment intelligence.
-        </p>
-        <button onClick={() => navigate("/login")}>Start Now</button>
-      </section>
-    </div>
-  );
+const audience = {
+  Students: { title: "Build confidence through deliberate practice.", body: "Practice role specific questions, review objective assessment results and use topic insights to decide what to work on next.", points: ["Role based interview practice", "Technical MCQ assessments", "Answer review and learning guidance"], mark: "01 / CANDIDATE WORKSPACE" },
+  Companies: { title: "Run structured hiring assessments.", body: "Create hiring drives, share candidate invitations and follow participation through a centralized workflow.", points: ["Assessment drive setup", "Shareable invitations", "Candidate participation tracking"], mark: "02 / COMPANY WORKSPACE" },
+  Recruiters: { title: "Review candidate evidence in context.", body: "Explore assessment reports, compare available performance signals and review recorded monitoring events to support human decisions.", points: ["Candidate performance reports", "Assessment comparisons", "Proctoring event review"], mark: "03 / RECRUITER WORKSPACE" },
+};
+const questions = ["What is the primary purpose of a database index?", ["To speed up selected data lookups", "To encrypt every stored value", "To replace database constraints", "To guarantee zero storage overhead"], 0, "An index helps the database locate matching rows more efficiently, at the cost of additional storage and write work."];
+const faqs = [
+  ["What is Intervexa?", "Intervexa brings interview preparation, technical assessments and recruitment analytics into one platform."],
+  ["Who can use it?", "Students can practice, companies can organize hiring drives, and recruiters can review candidate assessment information."],
+  ["How are questions generated?", "The assessment backend can generate role and difficulty aligned questions with its configured AI provider and a local fallback."],
+  ["How is assessment evaluation handled?", "Stored-key MCQs receive objective scoring. Older questions without a stored answer key remain unavailable for objective scoring."],
+  ["Why is camera access requested?", "Monitored assessments can use camera based signals. Events are review indicators and do not prove misconduct by themselves."],
+  ["Does Intervexa make hiring decisions?", "No. Reports provide assessment evidence to support human review; they do not decide who should be hired."],
+];
+function Icon({ type }) { const paths={check:"M5 12l4 4L19 6",brain:"M9 3a3 3 0 00-3 3v1a3 3 0 00-2 5 3 3 0 002 5v1a3 3 0 003 3m6-18a3 3 0 013 3v1a3 3 0 012 5 3 3 0 01-2 5v1a3 3 0 01-3 3M9 3v18m6-18v18",chart:"M4 19V5m0 14h17M8 15l3-4 3 2 5-7",shield:"M12 3l8 4v5c0 5-3 8-8 10-5-2-8-5-8-10V7l8-4z"};return <svg viewBox="0 0 24 24" aria-hidden="true"><path d={paths[type]||paths.check}/></svg>; }
+export default function Home(){
+ const navigate=useNavigate(); const [tab,setTab]=useState("Students");const [selected,setSelected]=useState(null);const [submitted,setSubmitted]=useState(false);const [open,setOpen]=useState(null);
+ return <div className="iv-home"><Navbar/><main>
+  <section className="iv-hero" id="platform"><div className="iv-wrap iv-hero-grid"><div><span className="iv-kicker">INTELLIGENT ASSESSMENT PLATFORM</span><h1>Prepare with confidence.<br/><em>Assess with intelligence.</em></h1><p>Intervexa connects interview preparation, technical assessments and recruitment analytics to help candidates improve and hiring teams understand performance.</p><div className="iv-buttons"><button className="iv-button" onClick={()=>navigate("/login")}>Get Started <span aria-hidden="true">↗</span></button><a className="iv-text-link" href="#audiences">Explore the Platform <span>↓</span></a></div><small>Built for students, recruiters and hiring teams.</small></div><div className="iv-preview"><div className="iv-preview-top"><span><i/> ILLUSTRATIVE ASSESSMENT</span><span>Question 3 of 5</span></div><div className="iv-preview-main"><div className="iv-preview-question"><label>BACKEND ENGINEERING · MEDIUM</label><h2>Which property does a database transaction help guarantee?</h2>{["Atomicity", "Horizontal scaling", "Eventual indexing", "Compression"].map((x,i)=><div className={`iv-choice ${i===0?"chosen":""}`} key={x}><b>{String.fromCharCode(65+i)}</b>{x}{i===0&&<span>✓</span>}</div>)}</div><aside className="iv-preview-side"><div className="iv-progress"><div><small>Assessment progress</small><b>60%</b></div><i><span/></i></div><div className="iv-score-box"><small>Topic signal</small><b>Databases</b><div className="iv-spark"><i/><i/><i/><i/><i/><i/><i/></div><small>Illustrative preview</small></div><div className="iv-monitor"><Icon type="shield"/><span><b>Monitoring status</b><small>Camera signal available</small></span><strong>Active</strong></div></aside></div></div></div></section>
+  <section className="iv-capabilities"><div className="iv-wrap iv-cap-row">{[["brain","Role specific assessments"],["check","AI assisted feedback"],["shield","Camera based signals"],["chart","Performance analytics"]].map(([i,t])=><div key={t}><Icon type={i}/>{t}</div>)}</div></section>
+  <section className="iv-section iv-wrap" id="audiences"><header className="iv-section-head"><span className="iv-kicker">ONE PLATFORM. THREE PERSPECTIVES.</span><h2>Tools that fit the work you do.</h2><p>Preparation and hiring follow different paths. Intervexa gives each audience a focused workflow.</p></header><div className="iv-tabs" role="tablist" aria-label="Choose your workspace">{Object.keys(audience).map(x=><button role="tab" aria-selected={tab===x} id={`tab-${x}`} aria-controls="audience-panel" key={x} onClick={()=>setTab(x)}>{x}</button>)}</div><article className="iv-audience" id="audience-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}><div><span className="iv-kicker">{audience[tab].mark}</span><h3>{audience[tab].title}</h3><p>{audience[tab].body}</p><ul>{audience[tab].points.map(x=><li key={x}><Icon type="check"/>{x}</li>)}</ul></div><div className="iv-audience-art"><div className="iv-art-label">INTERVEXA / {tab.toUpperCase()}</div><div className="iv-art-line"><b>01</b><span>{audience[tab].points[0]}</span><i>✓</i></div><div className="iv-art-line"><b>02</b><span>{audience[tab].points[1]}</span><i>✓</i></div><div className="iv-art-line"><b>03</b><span>{audience[tab].points[2]}</span><i>↗</i></div></div></article></section>
+  <section className="iv-dark-section" id="features"><div className="iv-wrap"><header className="iv-section-head"><span className="iv-kicker">THE PLATFORM</span><h2>Preparation, assessment and review.</h2><p>Practical tools for understanding performance at each stage.</p></header><div className="iv-feature-layout"><article className="iv-feature iv-feature-large"><Icon type="brain"/><span>01 / PRACTICE</span><h3>Targeted interview preparation</h3><p>Generate technical questions around a selected role and difficulty, then use assessment reports to guide what to study next.</p><div className="iv-tag-row"><i>Role based</i><i>Difficulty aware</i><i>Local fallback</i></div></article><article className="iv-feature"><Icon type="chart"/><span>02 / INSIGHT</span><h3>Performance intelligence</h3><p>See objective results, completion and topic level signals where question data supports them.</p></article><article className="iv-feature"><Icon type="shield"/><span>03 / REVIEW</span><h3>Assessment monitoring</h3><p>Review recorded camera and activity signals. A signal is not a finding of misconduct.</p></article><article className="iv-feature"><Icon type="check"/><span>04 / WORKFLOWS</span><h3>Coding and hiring tools</h3><p>Practice coding challenges and coordinate candidate participation through hiring drives.</p></article></div></div></section>
+  <section className="iv-section iv-wrap" id="demo"><header className="iv-section-head"><span className="iv-kicker">TRY A SAMPLE</span><h2>See objective assessment in action.</h2><p>This self contained example runs in your browser. It does not use AI, camera access or save your answer.</p></header><article className="iv-demo"><div className="iv-demo-meta"><span>ILLUSTRATIVE MCQ</span><span>DATABASES · EASY</span></div><h3>{questions[0]}</h3><div className="iv-demo-options">{questions[1].map((x,i)=><button key={x} disabled={submitted} aria-pressed={selected===i} className={`${selected===i?"selected":""} ${submitted&&i===questions[2]?"right":""}`} onClick={()=>setSelected(i)}><b>{String.fromCharCode(65+i)}</b>{x}</button>)}</div>{submitted?<div className={`iv-feedback ${selected===questions[2]?"ok":"no"}`} role="status"><b>{selected===questions[2]?"Correct":"Not quite"}</b><p>{questions[3]}</p><small>Example recommendation: Review transaction guarantees and practice identifying ACID properties.</small></div>:<button className="iv-button" disabled={selected===null} onClick={()=>setSubmitted(true)}>Check sample answer</button>}</article></section>
+  <section className="iv-workflow" id="how"><div className="iv-wrap"><header className="iv-section-head"><span className="iv-kicker">FROM PREPARATION TO PROGRESS</span><h2>A clear path through every assessment.</h2></header><div className="iv-steps">{[["01","Choose your goal","Select a role, target skills and assessment difficulty."],["02","Take an assessment","Answer role aligned technical questions in a structured session."],["03","Understand results","Review answers, objective scores and available topic insights."],["04","Improve or review","Prepare for another interview or support a human hiring review."]].map(([n,h,p])=><article key={n}><b>{n}</b><h3>{h}</h3><p>{p}</p></article>)}</div></div></section>
+  <section className="iv-section iv-wrap" id="analytics"><div className="iv-analytics"><div><span className="iv-kicker">MORE THAN A NUMBER</span><h2>Understand the evidence behind performance.</h2><p>Assessment score, completion, answer review and topic insights each describe a different part of the attempt. Monitoring events appear separately so reviewers can interpret them in context.</p><a href="/login" className="iv-text-link">Explore assessment reports ↗</a></div><div className="iv-report"><span>ILLUSTRATIVE REPORT</span><div className="iv-report-score"><b>—</b><small>Score depends on stored assessment data</small></div><div className="iv-bars"><label>Topic performance</label>{["Databases","Web fundamentals","Testing"].map((x,i)=><div key={x}><span>{x}</span><i><b style={{width:["72%","54%","86%"][i]}}/></i></div>)}</div><small>Example visualization · not candidate data</small></div></div></section>
+  <section className="iv-trust"><div className="iv-wrap iv-trust-inner"><div><span className="iv-kicker">INTELLIGENT TECHNOLOGY. TRANSPARENT ASSESSMENT.</span><h2>Useful signals, clear limits.</h2></div><div><p>AI can help generate questions and organize learning feedback. Objective MCQ scoring depends on a stored answer key. Camera based monitoring records signals that need context and human review.</p><p>Intervexa reports support preparation and recruitment review. They do not replace a recruiter’s judgment or make a final hiring decision.</p></div></div></section>
+  <section className="iv-section iv-wrap" id="faq"><header className="iv-section-head"><span className="iv-kicker">COMMON QUESTIONS</span><h2>Know what to expect.</h2></header><div className="iv-faq">{faqs.map(([q,a],i)=><article key={q}><button aria-expanded={open===i} aria-controls={`faq-${i}`} onClick={()=>setOpen(open===i?null:i)}>{q}<span>{open===i?"−":"+"}</span></button>{open===i&&<p id={`faq-${i}`}>{a}</p>}</article>)}</div></section>
+  <section className="iv-cta"><div className="iv-wrap"><span className="iv-kicker">{branding.tagline.toUpperCase()}</span><h2>Your next opportunity starts with better preparation.</h2><p>Practice with purpose, understand your performance and approach the next step with confidence.</p><button className="iv-button" onClick={()=>navigate("/login")}>Get Started with Intervexa ↗</button></div></section>
+ </main><footer className="iv-footer"><div className="iv-wrap"><div className="iv-footer-main"><div><a className="iv-wordmark" href="#platform"><b>I</b> Intervexa</a><p>Intelligent assessment for better interview preparation and informed hiring decisions.</p><small>Prepare. Assess. Improve.</small></div><div><b>Platform</b><a href="#features">Assessments</a><a href="#analytics">Performance reports</a><a href="#how">How it works</a></div><div><b>Solutions</b><a href="#audiences" onClick={()=>setTab("Students")}>Students</a><a href="#audiences" onClick={()=>setTab("Companies")}>Companies</a><a href="#audiences" onClick={()=>setTab("Recruiters")}>Recruiters</a></div><div><b>Learn</b><a href="#faq">Frequently asked questions</a><a href="#platform">About Intervexa</a></div></div><div className="iv-footer-bottom"><span>© {new Date().getFullYear()} Intervexa</span><span>Built for thoughtful preparation and review.</span></div></div></footer></div>
 }
-
-export default Home;

@@ -1,0 +1,28 @@
+sequenceDiagram
+  actor Candidate
+  participant SPA as React SPA
+  participant API as FastAPI
+  participant Auth as Clerk JWKS
+  participant AI as Groq/Gemini
+  participant DB as SQLite
+  Candidate->>SPA: Choose role/difficulty/count
+  SPA->>API: POST /interview/start + bearer JWT
+  API->>Auth: Validate RS256 token
+  API->>DB: Create interview_session
+  API-->>SPA: Session id
+  SPA->>API: POST /interview/{id}/question
+  API->>AI: Generate role-specific question
+  AI-->>API: Text/MCQ or fallback
+  API->>DB: Insert question
+  API-->>SPA: Question
+  Candidate->>SPA: Submit answer
+  SPA->>API: POST /interview/{id}/answer
+  API->>AI: Evaluate answer with Gemini
+  AI-->>API: Score and feedback or heuristic fallback
+  API->>DB: Insert answer
+  API-->>SPA: Feedback
+  SPA->>API: POST /interview/{id}/end
+  API->>DB: Mark completed
+  SPA->>API: GET /interview/{id}/report
+  API->>DB: Aggregate answers/events
+  API-->>SPA: Computed score and status

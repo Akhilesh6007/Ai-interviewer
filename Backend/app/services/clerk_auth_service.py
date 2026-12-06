@@ -20,9 +20,6 @@ security = HTTPBearer()
 def get_clerk_jwks_url():
     clerk_jwks_url = os.getenv("CLERK_JWKS_URL")
 
-    print("ENV PATH:", ENV_PATH)
-    print("CLERK_JWKS_URL:", clerk_jwks_url)
-
     if not clerk_jwks_url:
         raise HTTPException(
             status_code=500,
@@ -40,8 +37,6 @@ def get_clerk_public_key(token: str):
     unverified_header = jwt.get_unverified_header(token)
     kid = unverified_header.get("kid")
 
-    print("TOKEN HEADER:", unverified_header)
-
     for key in jwks.get("keys", []):
         if key.get("kid") == kid:
             return RSAAlgorithm.from_jwk(key)
@@ -57,8 +52,6 @@ def verify_clerk_token(
 ):
     token = credentials.credentials
 
-    print("RECEIVED TOKEN START:", token[:20] if token else None)
-
     try:
         public_key = get_clerk_public_key(token)
 
@@ -73,17 +66,13 @@ def verify_clerk_token(
             leeway=120
         )
 
-        print("CLERK USER ID:", payload.get("sub"))
-
         return payload
 
     except HTTPException:
         raise
 
-    except Exception as e:
-        print("CLERK TOKEN VERIFY ERROR:", str(e))
-
+    except Exception:
         raise HTTPException(
             status_code=401,
-            detail=f"Invalid Clerk token: {str(e)}"
+            detail="Invalid Clerk token"
         )

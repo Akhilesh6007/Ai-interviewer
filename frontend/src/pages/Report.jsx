@@ -1,480 +1,72 @@
-import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
-import { useAuth } from "@clerk/clerk-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
 import api from "../services/api";
 import Navbar from "../components/Navbar";
+import "../components/report/report.css";
+import branding from "../config/branding";
+
+const show = (value, suffix = "") => value == null ? "Unavailable" : `${value}${suffix}`;
+const duration = (seconds) => seconds == null ? "In progress" : `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
+
+function Metric({ label, value, tone = "default" }) {
+  return <article className={`ir-metric ir-${tone}`}><span>{label}</span><strong>{value}</strong></article>;
+}
 
 function Report() {
   const { sessionId } = useParams();
-  const { getToken } = useAuth();
-
+  const navigate = useNavigate();
   const [report, setReport] = useState(null);
-  const [events, setEvents] = useState([]);
-  const [hiringAnalysis, setHiringAnalysis] = useState(null);
-  const [loadingHiring, setLoadingHiring] = useState(false);
+  const [coach, setCoach] = useState(null);
+  const [history, setHistory] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const getReport = async () => {
+  const load = useCallback(async () => {
+    setLoading(true); setError("");
     try {
-      const token = await getToken();
-
-      const response = await api.get(`/interview/${sessionId}/report`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      setReport(response.data);
-    } catch (err) {
-      console.log("Report status:", err.response?.status);
-      console.log("Report detail:", err.response?.data);
-      setError("Failed to load report");
-    }
-  };
-
-  const getProctorEvents = async () => {
-    try {
-      const token = await getToken();
-
-      const response = await api.get(`/interview/${sessionId}/proctor-events`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      setEvents(response.data);
-    } catch (err) {
-      console.log("Events status:", err.response?.status);
-      console.log("Events detail:", err.response?.data);
-    }
-  };
-
-  const getHiringAnalysis = async () => {
-    try {
-      setLoadingHiring(true);
-
-      const token = await getToken();
-
-      const response = await api.get(
-        `/interview/${sessionId}/ai-hiring-analysis`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
-
-      console.log("AI Hiring Analysis:", response.data);
-      setHiringAnalysis(response.data);
-    } catch (err) {
-      console.log("Hiring analysis status:", err.response?.status);
-      console.log("Hiring analysis detail:", err.response?.data);
-    } finally {
-      setLoadingHiring(false);
-    }
-  };
-
-  useEffect(() => {
-    getReport();
-    getProctorEvents();
-    getHiringAnalysis();
+      const [reportResult, coachResult, historyResult] = await Promise.all([
+        api.get(`/interview/${sessionId}/report`),
+        api.get(`/interview/${sessionId}/ai-hiring-analysis`).catch(() => ({ data: null })),
+        api.get("/interview/history").catch(() => ({ data: { assessments: [] } })),
+      ]);
+      setReport(reportResult.data); setCoach(coachResult.data); setHistory(historyResult.data.assessments || []);
+    } catch (requestError) {
+      setError(requestError.response?.data?.detail || "The assessment report could not be loaded.");
+    } finally { setLoading(false); }
   }, [sessionId]);
-
-  const getStatusClass = () => {
-    if (!report) return "status-rejected";
-
-    if (report.selection_percentage >= 80) {
-      return "status-selected";
-    }
-
-    if (report.selection_percentage >= 60) {
-      return "status-review";
-    }
-
-    return "status-rejected";
-  };
-
-  const getProgressColor = () => {
-    if (!report) return "#dc2626";
-
-    if (report.selection_percentage >= 80) {
-      return "#16a34a";
-    }
-
-    if (report.selection_percentage >= 60) {
-      return "#f59e0b";
-    }
-
-    return "#dc2626";
-  };
-
-  const getIntegrityClass = (risk) => {
-    if (!risk) return "metric-card";
-
-    const value = risk.toLowerCase();
-
-    if (value.includes("low") || value.includes("clean")) {
-      return "metric-card metric-success";
-    }
-
-    if (value.includes("medium") || value.includes("review")) {
-      return "metric-card";
-    }
-
-    return "metric-card metric-danger";
-  };
-
-  return (
-    <div className="report-page">
-      <Navbar />
-
-      <div className="report-container">
-        <div className="report-title-row">
-          <div>
-            <h1>Final Interview Report</h1>
-            <p className="report-subtitle">
-              AI performance analysis, selection probability, proctoring audit,
-              and GenAI recruiter recommendation.
-            </p>
-          </div>
-
-          <button onClick={() => (window.location.href = "/dashboard")}>
-            Back to Dashboard
-          </button>
-        </div>
-
-        {error && <p className="error">{error}</p>}
-
-        {report && (
-          <>
-            <div className="report-grid">
-              <div className="report-card">
-                <h2>Selection Score Analyzer</h2>
-
-                <div className="score-hero">
-                  <div
-                    className="score-circle"
-                    style={{
-                      "--score": `${report.selection_percentage * 3.6}deg`,
-                    }}
-                  >
-                    <div className="score-circle-inner">
-                      <div className="score-number">
-                        {report.selection_percentage}%
-                      </div>
-                      <div className="score-label">Selection Chance</div>
-                    </div>
-                  </div>
-
-                  <div>
-                    <h2>{report.selection_status}</h2>
-
-                    <span className={`status-badge-large ${getStatusClass()}`}>
-                      {report.final_status}
-                    </span>
-
-                    <p style={{ color: "#6b7280", lineHeight: "1.6" }}>
-                      This score is calculated using AI answer evaluation and
-                      proctoring penalties. Suspicious activity reduces the
-                      final selection percentage.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="analyzer-row">
-                  <b>Final Score Progress</b>
-
-                  <div className="progress-track">
-                    <div
-                      className="progress-fill"
-                      style={{
-                        width: `${report.selection_percentage}%`,
-                        background: getProgressColor(),
-                      }}
-                    ></div>
-                  </div>
-
-                  <p>
-                    <b>Average AI Score:</b> {report.average_score}/10
-                  </p>
-
-                  <p>
-                    <b>Proctoring Penalty:</b>{" "}
-                    <span style={{ color: "#dc2626", fontWeight: "bold" }}>
-                      -{report.proctor_penalty}%
-                    </span>
-                  </p>
-
-                  <p>
-                    <b>Final Score:</b> {report.final_score}%
-                  </p>
-                </div>
-              </div>
-
-              <div className="report-card">
-                <h2>Decision Summary</h2>
-
-                <div className="report-explanation">
-                  <p>
-                    <b>Result:</b> {report.selection_status}
-                  </p>
-
-                  <p>
-                    <b>Integrity Status:</b> {report.final_status}
-                  </p>
-
-                  <p>
-                    <b>Note:</b> High severity proctoring events strongly
-                    affect the final recommendation.
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="report-card">
-              <h2>Performance Summary</h2>
-
-              <div className="metric-grid">
-                <div className="metric-card">
-                  <h4>Total Questions</h4>
-                  <p>{report.total_questions}</p>
-                </div>
-
-                <div className="metric-card">
-                  <h4>Total Answers</h4>
-                  <p>{report.total_answers}</p>
-                </div>
-
-                <div className="metric-card">
-                  <h4>Average Score</h4>
-                  <p>{report.average_score}/10</p>
-                </div>
-
-                <div className="metric-card">
-                  <h4>Proctor Events</h4>
-                  <p>{report.total_proctor_events}</p>
-                </div>
-
-                <div className="metric-card metric-danger">
-                  <h4>High Severity</h4>
-                  <p>{report.high_severity_events}</p>
-                </div>
-
-                <div className="metric-card metric-danger">
-                  <h4>Proctor Penalty</h4>
-                  <p>-{report.proctor_penalty}%</p>
-                </div>
-
-                <div className="metric-card metric-success">
-                  <h4>Final Score</h4>
-                  <p>{report.final_score}%</p>
-                </div>
-
-                <div className="metric-card metric-success">
-                  <h4>Selection Chance</h4>
-                  <p>{report.selection_percentage}%</p>
-                </div>
-              </div>
-            </div>
-          </>
-        )}
-
-        <div className="report-card">
-          <h2>AI Recruiter Copilot</h2>
-          <p className="report-subtitle">
-            GenAI-based hiring recommendation generated from interview
-            performance, proctoring activity, and coding signals.
-          </p>
-
-          {loadingHiring && (
-            <div className="empty-state">
-              Generating AI hiring analysis...
-            </div>
-          )}
-
-          {!loadingHiring && !hiringAnalysis && (
-            <div className="empty-state">
-              AI hiring analysis is not available yet. Check backend route:
-              /interview/{sessionId}/ai-hiring-analysis
-            </div>
-          )}
-
-          {hiringAnalysis && (
-            <>
-              <div className="metric-grid">
-                <div className="metric-card metric-success">
-                  <h4>Recommendation</h4>
-                  <p style={{ fontSize: "20px" }}>
-                    {hiringAnalysis.overall_recommendation}
-                  </p>
-                </div>
-
-                <div className="metric-card">
-                  <h4>Hiring Confidence</h4>
-                  <p>{hiringAnalysis.hiring_confidence}%</p>
-                </div>
-
-                <div className={getIntegrityClass(hiringAnalysis.integrity_risk)}>
-                  <h4>Integrity Risk</h4>
-                  <p style={{ fontSize: "18px" }}>
-                    {hiringAnalysis.integrity_risk}
-                  </p>
-                </div>
-              </div>
-
-              <div className="report-explanation">
-                <h3>Technical Fit</h3>
-                <p>{hiringAnalysis.technical_fit}</p>
-
-                <h3>Communication Fit</h3>
-                <p>{hiringAnalysis.communication_fit}</p>
-
-                <h3>LeetCode Readiness</h3>
-                <p>{hiringAnalysis.leetcode_readiness}</p>
-
-                <h3>Recruiter Notes</h3>
-                <p>{hiringAnalysis.recruiter_notes}</p>
-
-                {hiringAnalysis.skill_gap_analysis &&
-                  hiringAnalysis.skill_gap_analysis.length > 0 && (
-                    <>
-                      <h3>Skill Gap Analyzer</h3>
-
-                      <div className="metric-grid">
-                        {hiringAnalysis.skill_gap_analysis.map(
-                          (item, index) => (
-                            <div key={index} className="metric-card">
-                              <h4>{item.skill}</h4>
-                              <p style={{ fontSize: "18px" }}>{item.level}</p>
-                              <small
-                                style={{
-                                  color: "#64748b",
-                                  lineHeight: "1.5",
-                                }}
-                              >
-                                {item.reason}
-                              </small>
-                            </div>
-                          )
-                        )}
-                      </div>
-                    </>
-                  )}
-              </div>
-
-              <div className="report-grid">
-                <div className="report-card">
-                  <h3>Candidate Strengths</h3>
-
-                  {hiringAnalysis.strengths?.length > 0 ? (
-                    <ul>
-                      {hiringAnalysis.strengths.map((item, index) => (
-                        <li key={index}>{item}</li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p>No strengths generated.</p>
-                  )}
-                </div>
-
-                <div className="report-card">
-                  <h3>Candidate Weaknesses</h3>
-
-                  {hiringAnalysis.weaknesses?.length > 0 ? (
-                    <ul>
-                      {hiringAnalysis.weaknesses.map((item, index) => (
-                        <li key={index}>{item}</li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p>No weaknesses generated.</p>
-                  )}
-                </div>
-              </div>
-
-              <div className="report-card">
-                <h3>Personalized Improvement Roadmap</h3>
-
-                {hiringAnalysis.improvement_roadmap?.length > 0 ? (
-                  <div className="event-list">
-                    {hiringAnalysis.improvement_roadmap.map((item, index) => (
-                      <div key={index} className="event-item">
-                        <div className="event-line-medium"></div>
-
-                        <div className="event-content">
-                          <h4>Step {index + 1}</h4>
-                          <p>{item}</p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p>No roadmap generated.</p>
-                )}
-              </div>
-            </>
-          )}
-        </div>
-
-        <br />
-
-        <div className="report-card">
-          <h2>Proctoring Event Logs</h2>
-
-          {events.length === 0 && (
-            <div className="empty-state">
-              No suspicious activity detected.
-            </div>
-          )}
-
-          <div className="event-list">
-            {events.map((event) => (
-              <div key={event.id} className="event-item">
-                <div
-                  className={
-                    event.severity === "high"
-                      ? "event-line-high"
-                      : "event-line-medium"
-                  }
-                ></div>
-
-                <div className="event-content">
-                  <h4>{event.event_type}</h4>
-
-                  <p>
-                    <b>Severity:</b>{" "}
-                    <span
-                      style={{
-                        color:
-                          event.severity === "high" ? "#dc2626" : "#f59e0b",
-                        fontWeight: "bold",
-                      }}
-                    >
-                      {event.severity}
-                    </span>
-                  </p>
-
-                  <p>
-                    <b>Message:</b> {event.message}
-                  </p>
-
-                  <p className="event-time">
-                    {new Date(event.created_at).toLocaleString()}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <br />
-
-        <button onClick={() => (window.location.href = "/dashboard")}>
-          Back to Dashboard
-        </button>
-      </div>
+  useEffect(() => { load(); }, [load]);
+
+  const distribution = useMemo(() => {
+    if (!report) return "#e2e8f0";
+    const total = report.total_configured_questions || 1;
+    const correct = report.correct_answers / total * 100;
+    const incorrect = report.incorrect_answers / total * 100;
+    const unanswered = report.unanswered_questions / total * 100;
+    return `conic-gradient(#16a34a 0 ${correct}%,#dc2626 ${correct}% ${correct + incorrect}%,#94a3b8 ${correct + incorrect}% ${correct + incorrect + unanswered}%,#d97706 ${correct + incorrect + unanswered}% 100%)`;
+  }, [report]);
+
+  if (loading) return <div className="report-page"><Navbar /><main className="ir-shell"><div className="ir-state"><div className="assessment-loader" /><h2>Building your assessment report…</h2><p>Calculating verified metrics from submitted answers.</p></div></main></div>;
+  if (error) return <div className="report-page"><Navbar /><main className="ir-shell"><div className="ir-state ir-error"><h2>Report unavailable</h2><p>{error}</p><button onClick={load}>Retry</button></div></main></div>;
+  if (!report) return null;
+  const scoreDegrees = (report.assessment_score || 0) * 3.6;
+
+  return <div className="report-page"><Navbar /><main className="ir-shell">
+    <header className="ir-header"><div><span className="ir-eyebrow">{branding.name} · Assessment Report</span><h1>{report.role}</h1><p>{report.difficulty} difficulty · Assessment #{report.assessment_id} · {report.completed_at ? new Date(report.completed_at).toLocaleString() : "Not completed"}</p></div><div className="ir-actions"><button className="ir-secondary" onClick={() => navigate("/dashboard")}>Dashboard</button><button onClick={() => window.print()}>Download PDF</button></div></header>
+    <section className="ir-overview ir-card"><div className="ir-score" style={{ "--score": `${scoreDegrees}deg` }}><div><strong>{show(report.assessment_score, "%")}</strong><span>Assessment score</span></div></div><div className="ir-score-copy"><span className={`ir-badge ir-${report.evaluation_status}`}>{report.evaluation_status}</span><h2>{report.performance_classification}</h2><p>Technical performance is calculated independently from proctoring signals.</p></div><div className="ir-overview-grid"><Metric label="Average answer" value={show(report.average_answer_score, "/10")} /><Metric label="Accuracy" value={show(report.accuracy, "%")} /><Metric label="Completion" value={`${report.completion_percentage}%`} /><Metric label="Time taken" value={duration(report.total_time_seconds)} /></div></section>
+    <section className="ir-metrics"><Metric label="Configured" value={report.total_configured_questions} /><Metric label="Attempted" value={report.attempted_questions} tone="blue" /><Metric label="Correct" value={report.correct_answers} tone="success" /><Metric label="Incorrect" value={report.incorrect_answers} tone="danger" /><Metric label="Unanswered" value={report.unanswered_questions} /><Metric label="Pending" value={report.pending_evaluations} tone="warning" /></section>
+    <div className="ir-two-column">
+      <section className="ir-card"><span className="ir-eyebrow">Answer distribution</span><h2>Outcome breakdown</h2><div className="ir-donut-wrap"><div className="ir-donut" style={{ background: distribution }}><span>{report.attempted_questions}/{report.total_configured_questions}</span></div><div className="ir-legend"><span><i className="green" />Correct · {report.correct_answers}</span><span><i className="red" />Incorrect · {report.incorrect_answers}</span><span><i className="gray" />Unanswered · {report.unanswered_questions}</span><span><i className="amber" />Pending · {report.pending_evaluations}</span></div></div></section>
+      <section className="ir-card"><span className="ir-eyebrow">Technical skills</span><h2>Topic performance</h2>{report.topic_performance.length ? <div className="ir-topics">{report.topic_performance.map(topic => <div key={topic.topic}><div><strong>{topic.topic}</strong><span>{topic.correct}/{topic.questions} correct</span></div><div className="ir-bar"><i style={{ width: `${topic.topic_score || 0}%` }} /></div><b>{show(topic.topic_score, "%")}</b></div>)}</div> : <p className="ir-muted">No topic analytics are available.</p>}</section>
     </div>
-  );
+    <section className="ir-card"><div className="ir-section-head"><div><span className="ir-eyebrow">Question review</span><h2>Answer-by-answer analysis</h2></div><span>{report.question_review.length} questions</span></div><div className="ir-reviews">{report.question_review.map(item => <details key={item.question_id}><summary><span>Q{item.question_number}</span><strong>{item.question_text}</strong><em className={`ir-result ir-${item.result}`}>{item.result}</em></summary><div className="ir-review-body"><div className="ir-tags"><span>{item.topic}</span><span>{item.difficulty}</span><span>{show(item.marks, " marks")}</span></div>{item.options?.map((option,index) => <div key={option} className={`ir-option ${index === item.candidate_option_index ? "selected" : ""} ${index === item.correct_option_index ? "correct" : ""}`}><b>{String.fromCharCode(65 + index)}</b><span>{option}</span>{index === item.candidate_option_index && <small>Your answer</small>}{index === item.correct_option_index && <small>Correct</small>}</div>)}{!item.options && <p><b>Your answer:</b> {item.candidate_answer || "Not answered"}</p>}{item.explanation && <div className="ir-explanation"><b>Explanation</b><p>{item.explanation}</p></div>}</div></details>)}</div></section>
+    <div className="ir-two-column">
+      <section className="ir-card"><span className="ir-eyebrow">Performance coach</span><h2>Evidence-based next steps</h2>{coach ? <><p>{coach.overall_performance_summary}</p><h3>Recommended topics</h3><div className="ir-tags">{coach.recommended_topics.map(item => <span key={item}>{item}</span>)}</div><h3>Practical exercises</h3><ul>{coach.practical_exercises.map(item => <li key={item}>{item}</li>)}</ul><small className="ir-muted">Source: {coach.source === "groq" ? "AI-generated from assessment metrics" : "Rule-based fallback"}</small></> : <p className="ir-muted">Coaching is currently unavailable.</p>}</section>
+      <section className="ir-card"><span className="ir-eyebrow">Proctoring audit</span><h2>{report.integrity_status}</h2><p>Monitoring signals are review indicators, not confirmed misconduct.</p><div className="ir-mini-grid"><Metric label="Total events" value={report.proctoring.total_events} /><Metric label="High severity" value={report.proctoring.high_severity_events} tone="danger" /><Metric label="Medium severity" value={report.proctoring.medium_severity_events} tone="warning" /></div><div className="ir-event-list">{report.proctoring.events.map(event => <div key={event.id}><b>{event.type}</b><span>{event.description || "Monitoring signal recorded"}</span><time>{new Date(event.timestamp).toLocaleString()}</time></div>)}</div></section>
+    </div>
+    {coach?.preparation_roadmap?.length > 0 && <section className="ir-card"><span className="ir-eyebrow">7-day improvement roadmap</span><h2>Focused preparation plan</h2><div className="ir-roadmap">{coach.preparation_roadmap.map(day => <article key={day.day}><span>Day {day.day}</span><strong>{day.focus}</strong><p>{day.action}</p></article>)}</div></section>}
+    <section className="ir-card"><span className="ir-eyebrow">Performance history</span><h2>Completed assessments</h2>{history.length ? <div className="ir-history">{history.slice(0,8).map(item => <div key={item.assessment_id}><time>{item.date ? new Date(item.date).toLocaleDateString() : "—"}</time><strong>{item.role}</strong><span>{item.difficulty}</span><b>{show(item.assessment_score, "%")}{item.improvement_vs_comparable != null && <small className={item.improvement_vs_comparable >= 0 ? "trend-up" : "trend-down"}>{item.improvement_vs_comparable >= 0 ? "+" : ""}{item.improvement_vs_comparable}%</small>}</b></div>)}</div> : <p className="ir-muted">No previous completed assessments are available.</p>}</section>
+    <footer className="ir-footer-actions"><button className="ir-secondary" onClick={() => navigate("/dashboard")}>Back to Dashboard</button>{report.drive_id == null && <button onClick={() => navigate("/interview")}>Retake Assessment</button>}<button className="ir-secondary" onClick={() => document.querySelector(".ir-history")?.scrollIntoView({behavior:"smooth"})}>View History</button></footer>
+  </main></div>;
 }
 
 export default Report;

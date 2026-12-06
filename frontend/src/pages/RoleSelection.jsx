@@ -41,7 +41,7 @@ function RoleSelection() {
 
       <div className="role-container">
         <div className="role-hero">
-          <span className="role-kicker">AI Interviewer Platform</span>
+          <span className="role-kicker">Intervexa</span>
           <h1>Choose Your Role</h1>
           <p>
             Select how you want to use the platform. Your dashboard and tools

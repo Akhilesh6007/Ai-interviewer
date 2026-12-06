@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config.database import Base, engine
+from app.config.migrations import ensure_schema
 
 # Import models
 from app.models import (
@@ -15,6 +16,7 @@ from app.models import (
     proctor_event_model,
     code_submission_model,
     hiring_drive_model,
+    performance_coach_model,
 )
 
 # Import routers
@@ -28,7 +30,7 @@ from app.routes.hiring_drive_routes import router as hiring_drive_router
 from app.routes.demo_routes import router as demo_router
 
 
-app = FastAPI(title="AI Proctored Interview API")
+app = FastAPI(title="Intervexa API", description="Intervexa is an AI-powered interview preparation, technical assessment, intelligent proctoring and recruitment analytics platform.")
 
 
 app.add_middleware(
@@ -45,6 +47,7 @@ app.add_middleware(
 )
 
 
+ensure_schema(engine)
 Base.metadata.create_all(bind=engine)
 
 
@@ -60,4 +63,4 @@ app.include_router(demo_router)
 
 @app.get("/")
 def home():
-    return {"message": "AI Proctored Interview Backend Running"}
+    return {"message": "Intervexa Backend Running Successfully"}

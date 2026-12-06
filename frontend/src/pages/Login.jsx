@@ -57,7 +57,7 @@ function Login() {
             <div className="login-brand">
               <div className="login-brand-icon">AI</div>
               <div>
-                <h3>AI Interviewer</h3>
+                <h3>Intervexa</h3>
                 <p>Proctored Interview & Coding Assessment Platform</p>
               </div>
             </div>
@@ -161,7 +161,7 @@ return (
           <div className="login-brand">
             <div className="login-brand-icon">AI</div>
             <div>
-              <h3>AI Interviewer</h3>
+              <h3>Intervexa</h3>
               <p>Secure role-based workspace</p>
             </div>
           </div>

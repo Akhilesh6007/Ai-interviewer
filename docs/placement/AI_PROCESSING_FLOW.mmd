@@ -1,0 +1,19 @@
+flowchart TB
+  S[Session role + difficulty] --> K{GROQ_API_KEY present?}
+  K -->|yes| GP[Prompt for one text or MCQ question]
+  GP --> GR[Groq llama-3.1-8b-instant]
+  GR --> PV{Parse valid output?}
+  K -->|no| F[Local randomized fallback]
+  PV -->|no| F
+  PV -->|yes| Q[Save question]
+  F --> Q
+  Q --> A[Candidate answer text or selected option]
+  A --> EP[Gemini evaluation prompt]
+  EP --> GEM[Gemini 2.0 Flash]
+  GEM --> RX[Regex extracts Score 0-10]
+  RX --> SAVE[Save score and feedback]
+  GEM -. exception .-> HF[Length-based fallback score]
+  HF --> SAVE
+  SAVE --> REP[Report: average*10 - high*10 - medium*5]
+  REP --> H[Gemini recruiter analysis or deterministic fallback]
+  note[MCQ correctness key is not generated or stored] --> A

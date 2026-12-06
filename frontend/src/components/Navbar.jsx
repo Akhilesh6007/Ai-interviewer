@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { UserButton, SignedIn, SignedOut } from "@clerk/clerk-react";
 import { useNavigate, useLocation } from "react-router-dom";
 import api from "../services/api";
+import branding from "../config/branding";
 
 function Navbar() {
   const navigate = useNavigate();
@@ -35,8 +36,8 @@ function Navbar() {
   return (
     <nav className="navbar-pro">
       <div className="nav-brand-pro" onClick={() => goTo("/")}>
-        <div className="brand-icon-pro">AI</div>
-        <span>AI Interviewer</span>
+        <div className="brand-icon-pro" aria-hidden="true">I</div>
+        <span>{branding.name}</span>
       </div>
 
       <button

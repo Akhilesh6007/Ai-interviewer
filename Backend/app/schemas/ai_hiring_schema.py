@@ -1,5 +1,6 @@
-from pydantic import BaseModel
 from typing import List
+
+from pydantic import BaseModel
 
 
 class SkillGapItem(BaseModel):
@@ -8,7 +9,22 @@ class SkillGapItem(BaseModel):
     reason: str
 
 
+class RoadmapDay(BaseModel):
+    day: int
+    focus: str
+    action: str
+
+
 class AIHiringAnalysisResponse(BaseModel):
+    overall_performance_summary: str
+    technical_strengths: List[str]
+    technical_weaknesses: List[str]
+    skill_gaps: List[str]
+    recommended_topics: List[str]
+    practical_exercises: List[str]
+    preparation_roadmap: List[RoadmapDay]
+    next_assessment_recommendation: str
+    source: str
     overall_recommendation: str
     hiring_confidence: int
     technical_fit: str

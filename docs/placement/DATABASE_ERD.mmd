@@ -1,0 +1,16 @@
+erDiagram
+  USERS ||--o{ INTERVIEW_SESSIONS : owns
+  USERS ||--o{ HIRING_DRIVES : creates
+  USERS ||--o{ CODE_SUBMISSIONS : submits
+  HIRING_DRIVES ||--o{ INTERVIEW_SESSIONS : groups
+  INTERVIEW_SESSIONS ||--o{ QUESTIONS : contains
+  INTERVIEW_SESSIONS ||--o{ ANSWERS : receives
+  INTERVIEW_SESSIONS ||--o{ PROCTOR_EVENTS : logs
+  QUESTIONS ||--o{ ANSWERS : answered_by
+  USERS { int id PK string name string email UK string password string clerk_user_id UK string role datetime created_at }
+  HIRING_DRIVES { int id PK int company_user_id FK string title string role string difficulty int interview_questions int coding_questions int duration_minutes bool proctoring_enabled string status string invite_code UK datetime created_at }
+  INTERVIEW_SESSIONS { int id PK int user_id FK int drive_id FK string role string difficulty int total_questions string status datetime started_at datetime ended_at }
+  QUESTIONS { int id PK int session_id FK string question_text int question_number datetime created_at }
+  ANSWERS { int id PK int question_id FK int session_id FK text answer_text int ai_score text ai_feedback datetime created_at }
+  PROCTOR_EVENTS { int id PK int session_id FK string event_type string severity string message datetime created_at }
+  CODE_SUBMISSIONS { int id PK int user_id FK string question_title string difficulty string topic string language text code string status int score string runtime datetime submitted_at }
